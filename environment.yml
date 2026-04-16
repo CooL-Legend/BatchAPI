@@ -1,0 +1,17 @@
+name: gemini-batch
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - google-genai
+      - google-cloud-storage
+      - google-auth
+      - supabase
+      - python-dotenv
+      - requests
+      - Pillow
+      - streamlit
+      - pandas
