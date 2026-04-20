@@ -10,6 +10,7 @@ build/
 
 # Batch input/output artifacts
 batch_input/
+batches/
 
 # IDE
 .vscode/

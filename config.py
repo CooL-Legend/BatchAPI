@@ -1,6 +1,7 @@
 import os
 import re
 import textwrap
+from pathlib import Path
 from dotenv import load_dotenv
 from google.oauth2 import service_account
 from google import genai
@@ -35,7 +36,7 @@ credentials = credentials.with_scopes(["https://www.googleapis.com/auth/cloud-pl
 genai_client = genai.Client(
     vertexai=True,
     project=GOOGLE_PROJECT_ID,
-    location="us-central1",
+    location="global",
     credentials=credentials,
 )
 
@@ -50,5 +51,7 @@ supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # --- Constants ---
 GCS_BUCKET = os.environ["GCS_BUCKET"]
-GEMINI_MODEL = os.environ["GEMINI_MODEL"].split("#")[0].strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite-preview").split("#")[0].strip()
 BATCH_GCS_PATH = "garment-batch"
+BATCHES_DIR = Path(__file__).parent / "batches"
+BATCHES_DIR.mkdir(exist_ok=True)

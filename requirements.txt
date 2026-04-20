@@ -5,3 +5,6 @@ supabase
 python-dotenv
 requests
 Pillow
+fastapi
+uvicorn[standard]
+pydantic>=2

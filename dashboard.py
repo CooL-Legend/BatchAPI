@@ -3,7 +3,7 @@ import pandas as pd
 from datetime import datetime
 
 from config import genai_client
-from submit_batch import (
+from services.status import (
     list_batch_jobs,
     get_batch_status,
     cancel_batch_job,
