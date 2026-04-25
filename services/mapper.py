@@ -15,7 +15,7 @@ def _extract_product_id(row: dict) -> str | None:
     try:
         parts = row["request"]["contents"][0]["parts"]
         for part in parts:
-            text = part.get("text", "")
+            text = part.get("text") or ""
             match = PRODUCT_ID_PATTERN.search(text)
             if match:
                 return match.group(1)

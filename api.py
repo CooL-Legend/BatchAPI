@@ -15,9 +15,8 @@ from models import (
 from services.create import create_batches
 from services.mapper import map_to_supabase
 from services.retrieve import retrieve_results
-from services.status import refresh_all_statuses, refresh_status
+from services.status import refresh_all_statuses
 from services.submit import BatchStateError, submit_batch
-from storage.manifest import list_batches, load_metadata
 
 logging.basicConfig(
     level=logging.INFO,
@@ -44,23 +43,10 @@ def post_batches():
     return CreateResponse(batches=[_to_summary(m) for m in metadatas])
 
 
-@app.get("/batches", response_model=BatchList)
-def get_batches():
-    return BatchList(batches=[BatchSummary(**b) for b in list_batches()])
-
-
 @app.get("/batches/status", response_model=BatchList)
 def get_all_status():
     results = refresh_all_statuses()
     return BatchList(batches=[_to_summary(m) for m in results])
-
-
-@app.get("/batches/{batch_id}", response_model=BatchDetail)
-def get_batch(batch_id: str):
-    try:
-        return BatchDetail(**load_metadata(batch_id))
-    except FileNotFoundError:
-        raise HTTPException(404, f"Batch {batch_id} not found")
 
 
 @app.post("/batches/{batch_id}/submit", response_model=BatchDetail)
@@ -71,14 +57,6 @@ def post_submit(batch_id: str):
         raise HTTPException(404, f"Batch {batch_id} not found")
     except BatchStateError as e:
         raise HTTPException(409, str(e))
-
-
-@app.get("/batches/{batch_id}/status", response_model=BatchDetail)
-def get_status(batch_id: str):
-    try:
-        return BatchDetail(**refresh_status(batch_id))
-    except FileNotFoundError:
-        raise HTTPException(404, f"Batch {batch_id} not found")
 
 
 @app.post("/batches/{batch_id}/retrieve", response_model=RetrieveResponse)
