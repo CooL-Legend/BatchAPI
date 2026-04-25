@@ -4,9 +4,12 @@ import json
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import cast
+from urllib.parse import urlparse
 
 import requests
-from PIL import Image
+from PIL import Image, ImageFile
+
+ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 from config import supabase_client
 from prompt import format_prompt
@@ -35,6 +38,11 @@ IMAGE_HEADERS = {
     ),
     "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
 }
+NON_IMAGE_EXTS = (".m3u8", ".mp4", ".mov", ".webm", ".m4v", ".ts", ".mpd")
+
+
+def _is_likely_image_url(url: str) -> bool:
+    return not urlparse(url).path.lower().endswith(NON_IMAGE_EXTS)
 
 
 def fetch_unprocessed_products(limit: int | None = None) -> list[dict]:
@@ -85,8 +93,10 @@ def _parse_image_urls(raw) -> list[str]:
     if not raw:
         return []
     if isinstance(raw, list):
-        return raw
-    return [url.strip() for url in raw.split("|") if url.strip()]
+        urls = raw
+    else:
+        urls = [url.strip() for url in raw.split("|") if url.strip()]
+    return [u for u in urls if _is_likely_image_url(u)]
 
 
 def _process_product_images(image_urls) -> list[str]:
