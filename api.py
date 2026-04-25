@@ -1,7 +1,7 @@
 import logging
 import sys
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 
 from models import (
     BatchDetail,
@@ -38,8 +38,8 @@ def _to_summary(meta: dict) -> BatchSummary:
 
 
 @app.post("/batches", response_model=CreateResponse)
-def post_batches():
-    metadatas = create_batches()
+def createBatch(limit: int | None = Query(default=None, gt=0)):
+    metadatas = create_batches(limit=limit)
     return CreateResponse(batches=[_to_summary(m) for m in metadatas])
 
 

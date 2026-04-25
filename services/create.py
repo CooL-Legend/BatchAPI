@@ -37,15 +37,21 @@ IMAGE_HEADERS = {
 }
 
 
-def fetch_unprocessed_products() -> list[dict]:
+def fetch_unprocessed_products(limit: int | None = None) -> list[dict]:
     all_rows: list[dict] = []
     offset = 0
     while True:
+        page_size = SUPABASE_PAGE_SIZE
+        if limit is not None:
+            remaining = limit - len(all_rows)
+            if remaining <= 0:
+                break
+            page_size = min(SUPABASE_PAGE_SIZE, remaining)
         resp = (
             supabase_client.table("products")
             .select("id, all_image_urls, title, product_type")
             .is_("garment_feature", "null")
-            .range(offset, offset + SUPABASE_PAGE_SIZE - 1)
+            .range(offset, offset + page_size - 1)
             .execute()
         )
         page = cast(list[dict], resp.data or [])
@@ -53,9 +59,9 @@ def fetch_unprocessed_products() -> list[dict]:
         logger.info(
             f"Fetched page offset={offset} rows={len(page)} total={len(all_rows)}"
         )
-        if len(page) < SUPABASE_PAGE_SIZE:
+        if len(page) < page_size:
             break
-        offset += SUPABASE_PAGE_SIZE
+        offset += page_size
     return all_rows
 
 
@@ -167,8 +173,8 @@ def _write_batch(chunk: list[dict]) -> dict:
     return metadata
 
 
-def create_batches() -> list[dict]:
-    products = fetch_unprocessed_products()
+def create_batches(limit: int | None = None) -> list[dict]:
+    products = fetch_unprocessed_products(limit=limit)
     if not products:
         logger.info("No unprocessed products found")
         return []
