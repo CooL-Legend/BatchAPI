@@ -1,7 +1,7 @@
 import logging
 from urllib.parse import urlparse
 
-from config import GCS_BUCKET, storage_client
+from config import storage_client
 from services.submit import BatchStateError
 from storage.manifest import batch_dir, load_metadata, save_metadata
 
@@ -10,9 +10,9 @@ logger = logging.getLogger(__name__)
 RETRIEVABLE_STATES = {"succeeded", "partial"}
 
 
-def _prefix_from_uri(gcs_uri: str) -> str:
+def _bucket_and_prefix_from_uri(gcs_uri: str) -> tuple[str, str]:
     parsed = urlparse(gcs_uri)
-    return parsed.path.lstrip("/")
+    return parsed.netloc, parsed.path.lstrip("/")
 
 
 def retrieve_results(batch_id: str) -> dict:
@@ -24,8 +24,8 @@ def retrieve_results(batch_id: str) -> dict:
         )
 
     prefix_uri = metadata["gcs_output_prefix"]
-    prefix = _prefix_from_uri(prefix_uri)
-    bucket = storage_client.bucket(GCS_BUCKET)
+    bucket_name, prefix = _bucket_and_prefix_from_uri(prefix_uri)
+    bucket = storage_client.bucket(bucket_name)
     blobs = [b for b in bucket.list_blobs(prefix=prefix) if b.name.endswith(".jsonl")]
     if not blobs:
         raise FileNotFoundError(f"No output JSONL found under {prefix_uri}")
@@ -34,7 +34,7 @@ def retrieve_results(batch_id: str) -> dict:
     rows = 0
     with open(results_path, "w", encoding="utf-8") as out:
         for blob in blobs:
-            logger.info(f"Downloading gs://{GCS_BUCKET}/{blob.name}")
+            logger.info(f"Downloading gs://{bucket_name}/{blob.name}")
             content = blob.download_as_text()
             for line in content.strip().split("\n"):
                 if line.strip():

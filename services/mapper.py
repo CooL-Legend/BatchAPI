@@ -9,6 +9,7 @@ from storage.manifest import load_metadata, save_metadata
 logger = logging.getLogger(__name__)
 
 PRODUCT_ID_PATTERN = re.compile(r"\[PRODUCT_ID:([^\]]+)\]")
+DB_BATCH_SIZE = 1000
 
 
 def _extract_product_id(row: dict) -> str | None:
@@ -45,6 +46,24 @@ def map_to_supabase(batch_id: str, dry_run: bool = False) -> dict:
     updated = 0
     failed_ids: list[str] = []
     unknown_failures = 0
+    buffer: list[dict] = []
+
+    def _flush() -> int:
+        if not buffer:
+            return 0
+        try:
+            supabase_client.table("products").upsert(
+                buffer, on_conflict="id"
+            ).execute()
+            n = len(buffer)
+            logger.info(f"Bulk upsert: {n} rows")
+            buffer.clear()
+            return n
+        except Exception as e:
+            logger.error(f"Supabase bulk upsert failed for {len(buffer)} rows: {e}")
+            failed_ids.extend(row["id"] for row in buffer)
+            buffer.clear()
+            return 0
 
     with open(results_path, "r", encoding="utf-8") as f:
         for raw in f:
@@ -70,14 +89,12 @@ def map_to_supabase(batch_id: str, dry_run: bool = False) -> dict:
                 updated += 1
                 continue
 
-            try:
-                supabase_client.table("products").update(
-                    {"garment_feature": text}
-                ).eq("id", product_id).execute()
-                updated += 1
-            except Exception as e:
-                logger.error(f"Supabase update failed for {product_id}: {e}")
-                failed_ids.append(product_id)
+            buffer.append({"id": product_id, "garment_feature": text})
+            if len(buffer) >= DB_BATCH_SIZE:
+                updated += _flush()
+
+    if not dry_run:
+        updated += _flush()
 
     stats = {
         "updated": updated,

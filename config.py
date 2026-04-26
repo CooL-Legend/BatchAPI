@@ -51,7 +51,8 @@ supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # --- Constants ---
 GCS_BUCKET = os.environ["GCS_BUCKET"]
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite-preview").split("#")[0].strip()
-BATCH_GCS_PATH = "garment-batch"
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-pro").split("#")[0].strip()
+BATCH_GCS_BUCKET = "refleckt-media"
+BATCH_GCS_PATH = "batchAPI"
 BATCHES_DIR = Path(__file__).parent / "batches"
 BATCHES_DIR.mkdir(exist_ok=True)
